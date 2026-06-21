@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseCompanyList } from "@/app/lib/parseCompanies";
 import type { Company, SendLog } from "@/types";
 import { useToast } from "@/components/Toast";
+import { EmailStatus } from "@/components/EmailStatus";
 import Link from "next/link";
 
 /* =========================================================
@@ -86,7 +87,7 @@ function TabBtn({
 type ExtractResult = {
   domain: string; // final origin after redirects
   companyName?: string;
-  contacts: { email: string; source: string }[];
+  contacts: { email: string; source: string; note?: string }[];
 };
 
 type EditableRow = {
@@ -97,6 +98,7 @@ type EditableRow = {
   notes: string;
   domain: string; // host only
   source: string; // full URL page where found
+  note?: string; // backend status note (e.g. "Contact via support portal: ...")
 };
 
 function ResearchAssistant() {
@@ -140,6 +142,7 @@ function ResearchAssistant() {
             notes: `Found on ${c.source}`,
             domain: host,
             source: c.source,
+            note: c.note,
           });
         });
       });
@@ -324,6 +327,7 @@ function ResearchAssistant() {
             <tbody className="divide-y divide-slate-200 dark:divide-white/10">
               {rows.map((r) => {
                 const emailValid = isValidEmail(r.email);
+                const malformed = r.email.trim() !== "" && !emailValid;
                 return (
                   <tr key={r.id} className="bg-white/70 hover:bg-white dark:bg-white/5 dark:hover:bg-white/10">
                     <td className="p-3 align-top">
@@ -342,12 +346,12 @@ function ResearchAssistant() {
                         onChange={(e) => updateRow(r.id, { email: e.target.value })}
                         className={[
                           "w-60 rounded-md px-2 py-1",
-                          emailValid
-                            ? "border border-slate-200 bg-white dark:border-white/10 dark:bg-white/10"
-                            : "border border-rose-500/80 bg-rose-50/60 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200",
+                          malformed
+                            ? "border border-rose-500/80 bg-rose-50/60 text-rose-700 dark:bg-rose-900/30 dark:text-rose-200"
+                            : "border border-slate-200 bg-white dark:border-white/10 dark:bg-white/10",
                         ].join(" ")}
                       />
-                      {!emailValid && <div className="mt-1 text-xs text-rose-600 dark:text-rose-300">Invalid email</div>}
+                      <EmailStatus email={r.email} note={r.note} />
                     </td>
                     <td className="p-3 align-top">
                       <input
